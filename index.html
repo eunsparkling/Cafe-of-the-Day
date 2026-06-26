@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>오늘의 추천 카페</title>
+  <style>
+    :root {
+      --ink: #25212a;
+      --muted: #6c6474;
+      --paper: #fffaf1;
+      --surface: #ffffff;
+      --line: #d9d3c7;
+      --mint: #2f8f83;
+      --mint-dark: #166e66;
+      --coral: #e75f4f;
+      --berry: #7c4d8f;
+      --sky: #3d78b8;
+      --gold: #d99620;
+      --shadow: 0 18px 45px rgba(37, 33, 42, 0.16);
+      --small-shadow: 0 8px 22px rgba(37, 33, 42, 0.12);
+      color-scheme: light;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 12%, rgba(47, 143, 131, 0.18), transparent 34%),
+        radial-gradient(circle at 92% 2%, rgba(231, 95, 79, 0.16), transparent 30%),
+        linear-gradient(145deg, #f8f3e9 0%, #edf7f4 52%, #fff5ec 100%);
+      color: var(--ink);
+    }
+
+    button {
+      border: 0;
+      font: inherit;
+    }
+
+    .app {
+      display: grid;
+      min-height: 100vh;
+      padding: 18px;
+      place-items: center;
+    }
+
+    .shell {
+      position: relative;
+      width: min(1120px, 100%);
+      min-height: min(760px, calc(100vh - 36px));
+      overflow: hidden;
+      background: rgba(255, 250, 241, 0.92);
+      border: 1px solid rgba(217, 211, 199, 0.9);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .shell::before {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      content: "";
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.55) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.5) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.45), transparent 55%);
+    }
+
+    .view {
+      position: relative;
+      z-index: 1;
+      display: none;
+      min-height: inherit;
+      padding: clamp(18px, 4vw, 40px);
+    }
+
+    .view.active {
+      display: grid;
+      animation: viewIn 360ms ease both;
+    }
+
+    .start-view,
+    .result-view {
+      align-content: center;
+      gap: 28px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
+      gap: clamp(24px, 5vw, 54px);
+      align-items: center;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      width: max-content;
+      padding: 8px 12px;
+      color: var(--mint-dark);
+      background: #e8f6f1;
+      border: 1px solid rgba(47, 143, 131, 0.24);
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .brand-mark svg {
+      flex: 0 0 20px;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    .title {
+      margin-top: 18px;
+      color: #27202b;
+      font-size: clamp(3rem, 8vw, 6.8rem);
+      line-height: 0.94;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      max-width: 54ch;
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      line-height: 1.7;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .primary-button,
+    .secondary-button,
+    .next-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 900;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .primary-button,
+    .next-button {
+      color: #fff;
+      background: var(--mint);
+      box-shadow: 0 9px 18px rgba(47, 143, 131, 0.28);
+    }
+
+    .secondary-button {
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--line);
+    }
+
+    .primary-button:hover,
+    .secondary-button:hover,
+    .next-button:hover,
+    .drink-button:hover {
+      transform: translateY(-2px);
+    }
+
+    .primary-button:focus-visible,
+    .secondary-button:focus-visible,
+    .next-button:focus-visible,
+    .drink-button:focus-visible {
+      outline: 3px solid rgba(61, 120, 184, 0.48);
+      outline-offset: 3px;
+    }
+
+    .cafe-visual {
+      display: grid;
+      gap: 16px;
+      align-content: end;
+      min-height: 420px;
+      padding: 20px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 250, 241, 0.94)),
+        linear-gradient(135deg, rgba(61, 120, 184, 0.12), rgba(231, 95, 79, 0.14));
+      border: 1px solid rgba(217, 211, 199, 0.9);
+      border-radius: 8px;
+      box-shadow: var(--small-shadow);
+    }
+
+    .window-scene {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border: 1px solid rgba(217, 211, 199, 0.92);
+      border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(37, 33, 42, 0.1);
+    }
+
+    .preview-menu {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .preview-cup {
+      display: grid;
+      min-height: 66px;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(217, 211, 199, 0.92);
+      border-radius: 8px;
+    }
+
+    .preview-cup svg {
+      width: 40px;
+      height: 40px;
+    }
+
+    .game-view {
+      grid-template-rows: auto 1fr auto;
+      gap: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      min-width: 0;
+    }
+
+    .shop-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      font-weight: 950;
+      font-size: clamp(1rem, 3vw, 1.22rem);
+    }
+
+    .shop-name svg {
+      flex: 0 0 28px;
+    }
+
+    .score-strip {
+      display: flex;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .metric {
+      min-width: 92px;
+      padding: 9px 12px;
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid rgba(217, 211, 199, 0.9);
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .metric-label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .metric-value {
+      display: block;
+      margin-top: 2px;
+      font-weight: 950;
+    }
+
+    .progress-shell {
+      height: 9px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid rgba(217, 211, 199, 0.9);
+      border-radius: 999px;
+    }
+
+    .progress-fill {
+      width: 10%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--mint), var(--sky), var(--coral));
+      transition: width 260ms ease;
+    }
+
+    .counter {
+      display: grid;
+      grid-template-columns: minmax(290px, 0.9fr) minmax(360px, 1.1fr);
+      gap: clamp(16px, 3vw, 24px);
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .customer-card,
+    .menu-board,
+    .feedback-panel {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(217, 211, 199, 0.92);
+      border-radius: 8px;
+      box-shadow: var(--small-shadow);
+    }
+
+    .customer-card {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 16px;
+      padding: clamp(16px, 3vw, 24px);
+      animation: cardArrive 420ms ease both;
+    }
+
+    .customer-portrait {
+      display: grid;
+      aspect-ratio: 16 / 9;
+      min-height: 210px;
+      overflow: hidden;
+      place-items: center;
+      background:
+        linear-gradient(180deg, rgba(232, 246, 241, 0.88), rgba(255, 246, 237, 0.96)),
+        repeating-linear-gradient(90deg, rgba(61, 120, 184, 0.08) 0 12px, transparent 12px 24px);
+      border: 1px solid rgba(217, 211, 199, 0.88);
+      border-radius: 8px;
+    }
+
+    .customer-portrait img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 42%;
+    }
+
+    .customer-meta {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      min-width: 0;
+    }
+
+    .customer-name {
+      min-width: 0;
+      font-size: clamp(1.7rem, 4vw, 2.55rem);
+      line-height: 1.05;
+      word-break: keep-all;
+    }
+
+    .customer-tag {
+      flex: 0 0 auto;
+      padding: 7px 10px;
+      color: var(--mint-dark);
+      background: #e8f6f1;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+
+    .customer-description {
+      color: var(--muted);
+      font-size: clamp(1rem, 2vw, 1.15rem);
+      line-height: 1.72;
+    }
+
+    .menu-board {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 14px;
+      padding: clamp(16px, 3vw, 24px);
+    }
+
+    .board-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .board-heading h2 {
+      font-size: clamp(1.35rem, 3vw, 2rem);
+      line-height: 1.1;
+    }
+
+    .round-pill {
+      flex: 0 0 auto;
+      padding: 8px 10px;
+      color: #fff;
+      background: var(--berry);
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 950;
+    }
+
+    .drink-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      align-content: stretch;
+    }
+
+    .drink-button {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 8px;
+      min-height: 190px;
+      padding: 14px 10px;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid rgba(217, 211, 199, 0.98);
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      box-shadow: 0 6px 14px rgba(37, 33, 42, 0.08);
+      transition: transform 160ms ease, border 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .drink-button svg {
+      width: clamp(52px, 7vw, 72px);
+      height: clamp(52px, 7vw, 72px);
+      justify-self: center;
+    }
+
+    .drink-name {
+      font-size: clamp(0.9rem, 1.25vw, 1rem);
+      font-weight: 950;
+      line-height: 1.2;
+      word-break: keep-all;
+    }
+
+    .drink-desc {
+      align-self: start;
+      color: var(--muted);
+      font-size: clamp(0.76rem, 1.25vw, 0.9rem);
+      line-height: 1.42;
+      word-break: keep-all;
+    }
+
+    .drink-button.correct {
+      background: #e9f8f2;
+      border-color: rgba(47, 143, 131, 0.72);
+      box-shadow: 0 0 0 3px rgba(47, 143, 131, 0.14), 0 10px 18px rgba(47, 143, 131, 0.16);
+    }
+
+    .drink-button.wrong {
+      background: #fff0ee;
+      border-color: rgba(231, 95, 79, 0.76);
+      box-shadow: 0 0 0 3px rgba(231, 95, 79, 0.13), 0 10px 18px rgba(231, 95, 79, 0.13);
+    }
+
+    .drink-button.dimmed {
+      opacity: 0.52;
+      transform: none;
+    }
+
+    .feedback-panel {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+      min-height: 96px;
+      padding: 16px;
+    }
+
+    .feedback-title {
+      font-weight: 950;
+      font-size: 1.08rem;
+    }
+
+    .feedback-copy {
+      margin-top: 5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .feedback-panel.is-correct {
+      border-color: rgba(47, 143, 131, 0.46);
+      background: rgba(233, 248, 242, 0.9);
+    }
+
+    .feedback-panel.is-wrong {
+      border-color: rgba(231, 95, 79, 0.42);
+      background: rgba(255, 240, 238, 0.9);
+    }
+
+    .feedback-panel.is-idle .next-button {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .result-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(280px, 1.05fr);
+      gap: clamp(24px, 5vw, 54px);
+      align-items: center;
+    }
+
+    .grade-card {
+      padding: clamp(18px, 4vw, 36px);
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(217, 211, 199, 0.92);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .grade-label {
+      color: var(--muted);
+      font-weight: 900;
+    }
+
+    .grade {
+      margin-top: 8px;
+      color: var(--mint-dark);
+      font-size: clamp(4.4rem, 13vw, 9rem);
+      line-height: 0.9;
+      letter-spacing: 0;
+    }
+
+    .result-copy {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 1.08rem;
+      line-height: 1.65;
+    }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .stat-card {
+      min-height: 88px;
+      padding: 13px;
+      background: #fff;
+      border: 1px solid rgba(217, 211, 199, 0.92);
+      border-radius: 8px;
+    }
+
+    .stat-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+
+    .stat-card strong {
+      display: block;
+      margin-top: 7px;
+      font-size: 1.55rem;
+      line-height: 1;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 8px;
+      max-height: 440px;
+      overflow: auto;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .history-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(217, 211, 199, 0.82);
+      border-radius: 8px;
+    }
+
+    .history-status {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      color: #fff;
+      background: var(--coral);
+      border-radius: 999px;
+      font-weight: 950;
+    }
+
+    .history-status.correct {
+      background: var(--mint);
+    }
+
+    .history-title {
+      font-weight: 950;
+      line-height: 1.28;
+    }
+
+    .history-choice {
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.35;
+    }
+
+    .history-points {
+      font-weight: 950;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @keyframes viewIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes cardArrive {
+      from {
+        opacity: 0;
+        transform: translateX(-14px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @media (max-width: 920px) {
+      .app {
+        padding: 0;
+      }
+
+      .shell {
+        width: 100%;
+        min-height: 100vh;
+        border: 0;
+        border-radius: 0;
+      }
+
+      .hero,
+      .counter,
+      .result-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .cafe-visual {
+        min-height: auto;
+      }
+
+      .window-scene {
+        aspect-ratio: 1.8 / 1;
+      }
+
+      .drink-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .drink-button {
+        min-height: 156px;
+      }
+
+      .feedback-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .next-button {
+        width: 100%;
+      }
+
+      .topbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .score-strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .metric {
+        min-width: 0;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .view {
+        padding: 16px;
+      }
+
+      .title {
+        font-size: clamp(2.65rem, 16vw, 4.2rem);
+      }
+
+      .subtitle {
+        font-size: 1rem;
+      }
+
+      .brand-mark {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .hero-actions {
+        display: grid;
+      }
+
+      .primary-button,
+      .secondary-button {
+        width: 100%;
+      }
+
+      .preview-menu {
+        grid-template-columns: repeat(5, minmax(44px, 1fr));
+        gap: 6px;
+      }
+
+      .preview-cup {
+        min-height: 52px;
+      }
+
+      .preview-cup svg {
+        width: 32px;
+        height: 32px;
+      }
+
+      .customer-portrait {
+        min-height: 168px;
+      }
+
+      .customer-meta {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .drink-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .drink-button {
+        grid-template-columns: auto 1fr;
+        grid-template-rows: auto auto;
+        gap: 4px 12px;
+        min-height: 102px;
+        text-align: left;
+      }
+
+      .drink-button svg {
+        grid-row: 1 / 3;
+        width: 58px;
+        height: 58px;
+      }
+
+      .drink-name,
+      .drink-desc {
+        justify-self: stretch;
+      }
+
+      .result-stats {
+        grid-template-columns: 1fr;
+      }
+
+      .history-item {
+        grid-template-columns: auto 1fr;
+      }
+
+      .history-points {
+        grid-column: 2;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="shell" aria-live="polite">
+      <section id="startView" class="view start-view active">
+        <div class="hero">
+          <div>
+            <div class="brand-mark">
+              <svg viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M8 12h15v7a7 7 0 0 1-7 7h-1a7 7 0 0 1-7-7v-7Z" fill="#fff" stroke="#166e66" stroke-width="2"/>
+                <path d="M23 14h2.5a3.5 3.5 0 0 1 0 7H23" fill="none" stroke="#166e66" stroke-width="2"/>
+                <path d="M11 7c0-2 2-2 2-4M16 7c0-2 2-2 2-4" fill="none" stroke="#e75f4f" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              오늘의 추천 카페
+            </div>
+            <h1 class="title">손님에게<br>딱 맞는 한 잔</h1>
+            <p class="subtitle">기분, 날씨, 일정, 취향을 읽으면 가장 어울리는 음료가 보입니다. 10명의 손님이 카운터 앞에서 기다리고 있습니다.</p>
+            <div class="hero-actions">
+              <button class="primary-button" id="startButton" type="button">영업 시작</button>
+              <button class="secondary-button" id="practiceButton" type="button">바로 손님 받기</button>
+            </div>
+          </div>
+          <div class="cafe-visual" aria-hidden="true">
+            <img class="window-scene" src="assets/cafe-counter.webp" alt="">
+            <div class="preview-menu" id="previewMenu"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="gameView" class="view game-view">
+        <header class="topbar">
+          <div class="shop-name">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M5 13h18v8a8 8 0 0 1-8 8h-2a8 8 0 0 1-8-8v-8Z" fill="#fff" stroke="#25212a" stroke-width="2"/>
+              <path d="M23 15h3a4 4 0 0 1 0 8h-3" fill="none" stroke="#25212a" stroke-width="2"/>
+              <path d="M10 8c0-3 3-3 3-6M17 8c0-3 3-3 3-6" fill="none" stroke="#e75f4f" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            오늘의 추천 카페
+          </div>
+          <div class="score-strip" aria-label="게임 현황">
+            <div class="metric">
+              <span class="metric-label">라운드</span>
+              <span class="metric-value" id="roundMetric">1 / 10</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">점수</span>
+              <span class="metric-value" id="scoreMetric">0</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">콤보</span>
+              <span class="metric-value" id="comboMetric">0</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="progress-shell" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="counter">
+          <article class="customer-card" id="customerCard">
+            <div class="customer-portrait" id="customerPortrait"></div>
+            <div class="customer-meta">
+              <h2 class="customer-name" id="customerName"></h2>
+              <span class="customer-tag" id="customerTag"></span>
+            </div>
+            <p class="customer-description" id="customerDescription"></p>
+          </article>
+
+          <section class="menu-board">
+            <div class="board-heading">
+              <h2>메뉴판</h2>
+              <span class="round-pill" id="roundPill">1번째 손님</span>
+            </div>
+            <div class="drink-grid" id="drinkGrid"></div>
+          </section>
+        </div>
+
+        <aside class="feedback-panel is-idle" id="feedbackPanel">
+          <div>
+            <div class="feedback-title" id="feedbackTitle">손님이 주문을 기다리고 있어요</div>
+            <p class="feedback-copy" id="feedbackCopy">메뉴판 위 다섯 잔이 따뜻한 조명 아래 놓였습니다.</p>
+          </div>
+          <button class="next-button" id="nextButton" type="button">다음 손님</button>
+        </aside>
+      </section>
+
+      <section id="resultView" class="view result-view">
+        <div class="result-panel">
+          <div class="grade-card">
+            <span class="grade-label">오늘의 영업 등급</span>
+            <h2 class="grade" id="finalGrade">A</h2>
+            <p class="result-copy" id="resultCopy"></p>
+            <div class="result-stats">
+              <div class="stat-card">
+                <span>최종 점수</span>
+                <strong id="finalScore">0</strong>
+              </div>
+              <div class="stat-card">
+                <span>정답</span>
+                <strong id="finalCorrect">0 / 10</strong>
+              </div>
+              <div class="stat-card">
+                <span>최고 콤보</span>
+                <strong id="finalCombo">0</strong>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button class="primary-button" id="restartButton" type="button">다시 영업</button>
+              <button class="secondary-button" id="reviewButton" type="button">기록 보기</button>
+            </div>
+          </div>
+          <ol class="history-list" id="historyList" aria-label="추천 기록"></ol>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const drinks = [
+      {
+        id: "americano",
+        name: "아메리카노",
+        desc: "쌉싸름하고 깔끔한 집중의 맛",
+        color: "#3d78b8",
+        accent: "#25212a"
+      },
+      {
+        id: "latte",
+        name: "라떼",
+        desc: "부드럽고 든든한 우유 거품",
+        color: "#d99620",
+        accent: "#fffaf1"
+      },
+      {
+        id: "matcha",
+        name: "말차 라떼",
+        desc: "차분한 녹차 향과 달콤함",
+        color: "#2f8f83",
+        accent: "#e8f6f1"
+      },
+      {
+        id: "strawberry",
+        name: "딸기 스무디",
+        desc: "상큼하고 시원한 과일 한 잔",
+        color: "#e75f4f",
+        accent: "#fff0ee"
+      },
+      {
+        id: "chamomile",
+        name: "캐모마일 티",
+        desc: "카페인 없이 편안한 허브 향",
+        color: "#7c4d8f",
+        accent: "#f4eef8"
+      }
+    ];
+
+    const customers = [
+      {
+        name: "밤샘 기획자 준호",
+        tag: "마감 2시간 전",
+        description: "프레젠테이션을 마무리해야 해서 눈이 번쩍 뜨이는 맛을 찾고 있어요. 단맛보다는 깔끔한 쌉싸름함이 좋대요.",
+        answer: "americano",
+        correct: "아메리카노의 쌉싸름함이 준호의 집중력을 깨워 줬어요.",
+        wrong: "준호는 아직 졸린 눈이에요. 깔끔하고 카페인 있는 잔이 더 어울렸습니다.",
+        mood: "focused"
+      },
+      {
+        name: "비 오는 날의 수아",
+        tag: "우산 손님",
+        description: "비를 맞고 들어와 몸을 녹이고 싶어 해요. 강한 맛보다 고소하고 포근한 한 잔을 기대하고 있습니다.",
+        answer: "latte",
+        correct: "따뜻한 라떼가 수아의 어깨를 느슨하게 풀어 줬어요.",
+        wrong: "수아에게는 조금 더 부드럽고 따뜻한 우유 맛이 필요했어요.",
+        mood: "cozy"
+      },
+      {
+        name: "독서 모임 지훈",
+        tag: "조용한 오후",
+        description: "소설책을 펼치고 천천히 머물 예정이에요. 커피 향보다 은은하고 차분한 녹차 향을 좋아한대요.",
+        answer: "matcha",
+        correct: "말차 라떼의 차분한 향이 지훈의 책갈피와 잘 어울렸어요.",
+        wrong: "지훈은 커피보다 녹차 향이 있는 메뉴를 더 좋아했을 거예요.",
+        mood: "calm"
+      },
+      {
+        name: "운동 끝난 소희",
+        tag: "러닝 완료",
+        description: "막 달리고 와서 시원하고 상큼한 것이 필요해요. 묵직한 커피보다는 과일 맛을 찾고 있습니다.",
+        answer: "strawberry",
+        correct: "딸기 스무디가 소희에게 산뜻한 마무리가 됐어요.",
+        wrong: "소희에게는 더 차갑고 과일 맛이 선명한 음료가 필요했습니다.",
+        mood: "fresh"
+      },
+      {
+        name: "잠 못 든 서연",
+        tag: "카페인 쉬는 날",
+        description: "오늘은 잠을 잘 자고 싶어서 카페인을 피하고 있어요. 마음이 편안해지는 향을 원합니다.",
+        answer: "chamomile",
+        correct: "캐모마일 티의 은은한 향에 서연의 표정이 편안해졌어요.",
+        wrong: "서연은 카페인을 피하고 싶어 했어요. 허브티가 더 좋은 선택입니다.",
+        mood: "rest"
+      },
+      {
+        name: "첫 출근 유나",
+        tag: "긴장 반 기대 반",
+        description: "새 회사 첫날이라 손이 조금 떨린대요. 너무 진한 커피보다 안정감을 주는 부드러운 맛을 원해요.",
+        answer: "latte",
+        correct: "라떼의 부드러운 거품이 유나의 첫 출근을 차분하게 받쳐 줬어요.",
+        wrong: "유나에게는 긴장을 낮춰 줄 부드러운 잔이 더 맞았습니다.",
+        mood: "cozy"
+      },
+      {
+        name: "시험 전 태오",
+        tag: "암기 모드",
+        description: "곧 시험장에 들어가야 해서 머리를 맑게 하고 싶어 해요. 달콤함보다 산뜻한 각성이 필요합니다.",
+        answer: "americano",
+        correct: "아메리카노 한 모금에 태오의 노트가 또렷해졌어요.",
+        wrong: "태오에게는 정신을 또렷하게 해 줄 깔끔한 커피가 필요했어요.",
+        mood: "focused"
+      },
+      {
+        name: "사진가 하린",
+        tag: "색감 수집가",
+        description: "오늘 촬영한 사진처럼 색이 예쁜 음료를 찾고 있어요. 상큼하고 기분 전환되는 맛이면 완벽합니다.",
+        answer: "strawberry",
+        correct: "딸기 스무디의 선명한 색이 하린의 카메라에도 잘 담겼어요.",
+        wrong: "하린은 색감과 상큼함이 돋보이는 잔을 기대했습니다.",
+        mood: "fresh"
+      },
+      {
+        name: "야근 후 은채",
+        tag: "조용한 마감",
+        description: "늦은 밤이라 카페인은 부담스럽대요. 향이 부드럽고 속을 가볍게 해 주는 메뉴가 좋겠습니다.",
+        answer: "chamomile",
+        correct: "캐모마일 티가 은채의 길었던 하루를 조용히 닫아 줬어요.",
+        wrong: "은채는 밤에 마시기 편한 카페인 없는 잔이 필요했어요.",
+        mood: "rest"
+      },
+      {
+        name: "그림 그리는 현우",
+        tag: "스케치북 손님",
+        description: "오래 앉아 그림을 그릴 예정이에요. 커피보다 조금 특별하고 은은하게 달콤한 녹차 맛을 좋아합니다.",
+        answer: "matcha",
+        correct: "말차 라떼의 녹색 향이 현우의 스케치북에 차분한 리듬을 더했어요.",
+        wrong: "현우는 은은한 녹차 맛을 기대하고 있었습니다.",
+        mood: "calm"
+      }
+    ];
+
+    const gameState = {
+      currentRound: 0,
+      score: 0,
+      combo: 0,
+      bestCombo: 0,
+      history: [],
+      isEnded: false,
+      selectedDrinkId: null,
+      hasAnswered: false
+    };
+
+    const elements = {
+      startView: document.querySelector("#startView"),
+      gameView: document.querySelector("#gameView"),
+      resultView: document.querySelector("#resultView"),
+      startButton: document.querySelector("#startButton"),
+      practiceButton: document.querySelector("#practiceButton"),
+      restartButton: document.querySelector("#restartButton"),
+      reviewButton: document.querySelector("#reviewButton"),
+      nextButton: document.querySelector("#nextButton"),
+      previewMenu: document.querySelector("#previewMenu"),
+      drinkGrid: document.querySelector("#drinkGrid"),
+      customerCard: document.querySelector("#customerCard"),
+      customerPortrait: document.querySelector("#customerPortrait"),
+      customerName: document.querySelector("#customerName"),
+      customerTag: document.querySelector("#customerTag"),
+      customerDescription: document.querySelector("#customerDescription"),
+      roundMetric: document.querySelector("#roundMetric"),
+      scoreMetric: document.querySelector("#scoreMetric"),
+      comboMetric: document.querySelector("#comboMetric"),
+      roundPill: document.querySelector("#roundPill"),
+      progressFill: document.querySelector("#progressFill"),
+      feedbackPanel: document.querySelector("#feedbackPanel"),
+      feedbackTitle: document.querySelector("#feedbackTitle"),
+      feedbackCopy: document.querySelector("#feedbackCopy"),
+      finalGrade: document.querySelector("#finalGrade"),
+      resultCopy: document.querySelector("#resultCopy"),
+      finalScore: document.querySelector("#finalScore"),
+      finalCorrect: document.querySelector("#finalCorrect"),
+      finalCombo: document.querySelector("#finalCombo"),
+      historyList: document.querySelector("#historyList")
+    };
+
+    function drinkIcon(drink, compact = false) {
+      const stroke = "#25212a";
+      const top = compact ? 6 : 8;
+      const size = compact ? 44 : 72;
+      const bodyY = compact ? 12 : 18;
+      const bodyH = compact ? 24 : 38;
+      const labelY = compact ? 26 : 42;
+      return `
+        <svg viewBox="0 0 ${size} ${size}" aria-hidden="true">
+          <path d="M${size * 0.25} ${bodyY}h${size * 0.5}l-${size * 0.08} ${bodyH}h-${size * 0.34}z" fill="${drink.accent}" stroke="${stroke}" stroke-width="${compact ? 3 : 4}" stroke-linejoin="round"/>
+          <path d="M${size * 0.31} ${top}h${size * 0.38}" stroke="${stroke}" stroke-width="${compact ? 3 : 4}" stroke-linecap="round"/>
+          <path d="M${size * 0.33} ${labelY}h${size * 0.34}" stroke="${drink.color}" stroke-width="${compact ? 6 : 9}" stroke-linecap="round"/>
+          <circle cx="${size * 0.68}" cy="${size * 0.22}" r="${size * 0.08}" fill="${drink.color}" stroke="${stroke}" stroke-width="${compact ? 2 : 3}"/>
+        </svg>
+      `;
+    }
+
+    const portraitImages = {
+      focused: "assets/customer-focused.webp",
+      cozy: "assets/customer-cozy.webp",
+      calm: "assets/customer-calm.webp",
+      fresh: "assets/customer-fresh.webp",
+      rest: "assets/customer-rest.webp"
+    };
+
+    function customerPortrait(customer) {
+      const src = portraitImages[customer.mood] || portraitImages.cozy;
+      return `<img src="${src}" alt="${customer.name} 손님 초상" decoding="async">`;
+    }
+
+    function showView(name) {
+      [elements.startView, elements.gameView, elements.resultView].forEach((view) => {
+        view.classList.remove("active");
+      });
+      elements[name].classList.add("active");
+    }
+
+    function resetGame() {
+      gameState.currentRound = 0;
+      gameState.score = 0;
+      gameState.combo = 0;
+      gameState.bestCombo = 0;
+      gameState.history = [];
+      gameState.isEnded = false;
+      gameState.selectedDrinkId = null;
+      gameState.hasAnswered = false;
+    }
+
+    function startGame() {
+      resetGame();
+      showView("gameView");
+      renderRound();
+    }
+
+    function currentCustomer() {
+      return customers[gameState.currentRound];
+    }
+
+    function renderPreviewMenu() {
+      elements.previewMenu.innerHTML = drinks.map((drink) => `
+        <div class="preview-cup" title="${drink.name}">
+          ${drinkIcon(drink, true)}
+        </div>
+      `).join("");
+    }
+
+    function renderRound() {
+      const customer = currentCustomer();
+      gameState.hasAnswered = false;
+      gameState.selectedDrinkId = null;
+
+      elements.customerCard.style.animation = "none";
+      window.requestAnimationFrame(() => {
+        elements.customerCard.style.animation = "";
+      });
+
+      elements.customerPortrait.innerHTML = customerPortrait(customer);
+      elements.customerName.textContent = customer.name;
+      elements.customerTag.textContent = customer.tag;
+      elements.customerDescription.textContent = customer.description;
+      elements.roundMetric.textContent = `${gameState.currentRound + 1} / ${customers.length}`;
+      elements.scoreMetric.textContent = gameState.score.toLocaleString("ko-KR");
+      elements.comboMetric.textContent = gameState.combo;
+      elements.roundPill.textContent = `${gameState.currentRound + 1}번째 손님`;
+      elements.progressFill.style.width = `${((gameState.currentRound + 1) / customers.length) * 100}%`;
+
+      elements.feedbackPanel.className = "feedback-panel is-idle";
+      elements.feedbackTitle.textContent = "손님이 주문을 기다리고 있어요";
+      elements.feedbackCopy.textContent = "메뉴판 위 다섯 잔이 따뜻한 조명 아래 놓였습니다.";
+      elements.nextButton.textContent = gameState.currentRound === customers.length - 1 ? "결과 보기" : "다음 손님";
+
+      elements.drinkGrid.innerHTML = drinks.map((drink) => `
+        <button class="drink-button" type="button" data-drink-id="${drink.id}" aria-label="${drink.name} 선택">
+          ${drinkIcon(drink)}
+          <span class="drink-name">${drink.name}</span>
+          <span class="drink-desc">${drink.desc}</span>
+        </button>
+      `).join("");
+
+      elements.drinkGrid.querySelectorAll(".drink-button").forEach((button) => {
+        button.addEventListener("click", () => chooseDrink(button.dataset.drinkId));
+      });
+    }
+
+    function chooseDrink(drinkId) {
+      if (gameState.hasAnswered) {
+        return;
+      }
+
+      const customer = currentCustomer();
+      const selectedDrink = drinks.find((drink) => drink.id === drinkId);
+      const answerDrink = drinks.find((drink) => drink.id === customer.answer);
+      const isCorrect = drinkId === customer.answer;
+      const comboBefore = gameState.combo;
+      let gainedPoints = 0;
+
+      gameState.hasAnswered = true;
+      gameState.selectedDrinkId = drinkId;
+
+      if (isCorrect) {
+        gameState.combo += 1;
+        gameState.bestCombo = Math.max(gameState.bestCombo, gameState.combo);
+        gainedPoints = 100 + comboBefore * 20;
+        gameState.score += gainedPoints;
+      } else {
+        gameState.combo = 0;
+      }
+
+      gameState.history.push({
+        customer: customer.name,
+        selected: selectedDrink.name,
+        answer: answerDrink.name,
+        isCorrect,
+        points: gainedPoints
+      });
+
+      elements.scoreMetric.textContent = gameState.score.toLocaleString("ko-KR");
+      elements.comboMetric.textContent = gameState.combo;
+      elements.feedbackPanel.className = `feedback-panel ${isCorrect ? "is-correct" : "is-wrong"}`;
+      elements.feedbackTitle.textContent = isCorrect ? `완벽한 추천! +${gainedPoints}점` : `아쉬운 추천`;
+      elements.feedbackCopy.textContent = isCorrect ? customer.correct : `${customer.wrong} 정답은 ${answerDrink.name}였습니다.`;
+
+      elements.drinkGrid.querySelectorAll(".drink-button").forEach((button) => {
+        const buttonDrinkId = button.dataset.drinkId;
+        button.disabled = true;
+        if (buttonDrinkId === customer.answer) {
+          button.classList.add("correct");
+        } else if (buttonDrinkId === drinkId) {
+          button.classList.add("wrong");
+        } else {
+          button.classList.add("dimmed");
+        }
+      });
+
+      elements.nextButton.focus();
+    }
+
+    function goNext() {
+      if (!gameState.hasAnswered) {
+        return;
+      }
+
+      if (gameState.currentRound >= customers.length - 1) {
+        finishGame();
+        return;
+      }
+
+      gameState.currentRound += 1;
+      renderRound();
+    }
+
+    function finishGame() {
+      gameState.isEnded = true;
+      const correctCount = gameState.history.filter((item) => item.isCorrect).length;
+      const grade = getGrade(correctCount, gameState.score);
+      const copy = getResultCopy(grade, correctCount);
+
+      elements.finalGrade.textContent = grade;
+      elements.resultCopy.textContent = copy;
+      elements.finalScore.textContent = gameState.score.toLocaleString("ko-KR");
+      elements.finalCorrect.textContent = `${correctCount} / ${customers.length}`;
+      elements.finalCombo.textContent = gameState.bestCombo;
+      elements.historyList.innerHTML = gameState.history.map((item, index) => `
+        <li class="history-item">
+          <span class="history-status ${item.isCorrect ? "correct" : ""}">${item.isCorrect ? "O" : "X"}</span>
+          <div>
+            <div class="history-title">${index + 1}. ${item.customer}</div>
+            <div class="history-choice">선택 ${item.selected} · 정답 ${item.answer}</div>
+          </div>
+          <strong class="history-points">${item.points}점</strong>
+        </li>
+      `).join("");
+
+      showView("resultView");
+    }
+
+    function getGrade(correctCount, score) {
+      if (correctCount === 10 && score >= 1180) {
+        return "S";
+      }
+      if (correctCount >= 8) {
+        return "A";
+      }
+      if (correctCount >= 6) {
+        return "B";
+      }
+      if (correctCount >= 4) {
+        return "C";
+      }
+      return "D";
+    }
+
+    function getResultCopy(grade, correctCount) {
+      const messages = {
+        S: "손님마다 필요한 맛을 정확히 짚어낸 최고의 카페 사장님입니다.",
+        A: "대부분의 손님이 만족했어요. 오늘 카페 분위기가 아주 좋았습니다.",
+        B: "좋은 추천이 많았어요. 단서를 조금 더 살피면 단골이 늘겠습니다.",
+        C: "몇 잔은 잘 맞았지만 놓친 취향도 있었어요. 다음 영업에서 만회해 봅시다.",
+        D: "오늘은 손님 취향이 까다로웠습니다. 메뉴 단서를 다시 읽으면 금방 나아질 거예요."
+      };
+      return `${messages[grade]} 총 ${correctCount}명의 손님에게 딱 맞는 음료를 냈습니다.`;
+    }
+
+    function scrollHistoryIntoView() {
+      elements.historyList.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    elements.startButton.addEventListener("click", startGame);
+    elements.practiceButton.addEventListener("click", startGame);
+    elements.restartButton.addEventListener("click", startGame);
+    elements.reviewButton.addEventListener("click", scrollHistoryIntoView);
+    elements.nextButton.addEventListener("click", goNext);
+
+    renderPreviewMenu();
+  </script>
+</body>
+</html>
